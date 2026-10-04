@@ -2,7 +2,7 @@
 
 macro_rules! impl_vector_value {
     ($($t:ty),+ $(,)?) => {
-        $(impl VectorValue for $t {
+        $(impl $crate::VectorValue for $t {
             const ZERO: Self = 0.0;
             const ONE: Self = 1.0;
             const NEG_ONE: Self = -1.0;
@@ -94,11 +94,13 @@ pub(crate) use replace_expr;
 macro_rules! impl_vector_type {
     ($name:ident, $len:expr, $(($field:ident, $index:tt)),+ $(,)?) => {
         #[derive(Debug, Clone, Copy, Default, PartialEq)]
-        pub struct $name<T: VectorValue> {
+        pub struct $name<T>
+            where T: $crate::VectorValue
+        {
             $(pub $field: T),+
         }
 
-        impl<T: VectorValue> $name<T> {
+        impl<T: $crate::VectorValue> $name<T> {
             pub const fn new($($field: T),+) -> Self {
                 Self { $($field),+ }
             }
@@ -129,7 +131,9 @@ macro_rules! impl_vector_type {
                 Self { $($field: src.$index),+ }
             }
 
-            pub fn map<F: FnOnce($($crate::replace_expr!($field T)),+) -> [T; $len]>(self, f: F) -> Self {
+            pub fn map<F>(self, f: F) -> Self
+            where F: FnOnce($($crate::replace_expr!($field T)),+) -> [T; $len]
+            {
                 Self::from_slice(f($(self.$field),+))
             }
 
@@ -241,31 +245,31 @@ macro_rules! impl_vector_type {
             }
         }
 
-        impl<T: VectorValue> From<[T; $len]> for $name<T> {
+        impl<T: $crate::VectorValue> From<[T; $len]> for $name<T> {
             fn from(value: [T; $len]) -> Self {
                 Self::from_slice(value)
             }
         }
 
-        impl<T: VectorValue> From<$name<T>> for [T; $len] {
+        impl<T: $crate::VectorValue> From<$name<T>> for [T; $len] {
             fn from(value: $name<T>) -> Self {
                 value.as_slice()
             }
         }
 
-        impl<T: VectorValue> From<($($crate::replace_expr!($field T)),+)> for $name<T> {
+        impl<T: $crate::VectorValue> From<($($crate::replace_expr!($field T)),+)> for $name<T> {
             fn from(value: ($($crate::replace_expr!($field T)),+)) -> Self {
                 Self::from_tuple(value)
             }
         }
 
-        impl<T: VectorValue> From<$name<T>> for ($($crate::replace_expr!($field T)),+) {
+        impl<T: $crate::VectorValue> From<$name<T>> for ($($crate::replace_expr!($field T)),+) {
             fn from(value: $name<T>) -> Self {
                 value.as_tuple()
             }
         }
 
-        impl<T: VectorValue> std::ops::Add for $name<T> {
+        impl<T: $crate::VectorValue> std::ops::Add for $name<T> {
             type Output = Self;
 
             fn add(self, rhs: Self) -> Self::Output {
@@ -273,13 +277,13 @@ macro_rules! impl_vector_type {
             }
         }
 
-        impl<T: VectorValue> std::ops::AddAssign for $name<T> {
+        impl<T: $crate::VectorValue> std::ops::AddAssign for $name<T> {
             fn add_assign(&mut self, rhs: Self) {
                 *self = *self + rhs;
             }
         }
 
-        impl<T: VectorValue> std::ops::Sub for $name<T> {
+        impl<T: $crate::VectorValue> std::ops::Sub for $name<T> {
             type Output = Self;
 
             fn sub(self, rhs: Self) -> Self::Output {
@@ -287,13 +291,13 @@ macro_rules! impl_vector_type {
             }
         }
 
-        impl<T: VectorValue> std::ops::SubAssign for $name<T> {
+        impl<T: $crate::VectorValue> std::ops::SubAssign for $name<T> {
             fn sub_assign(&mut self, rhs: Self) {
                 *self = *self - rhs;
             }
         }
 
-        impl<T: VectorValue> std::ops::Neg for $name<T> {
+        impl<T: $crate::VectorValue> std::ops::Neg for $name<T> {
             type Output = Self;
 
             fn neg(self) -> Self::Output {
@@ -301,7 +305,7 @@ macro_rules! impl_vector_type {
             }
         }
 
-        impl<T: VectorValue> std::ops::Mul<T> for $name<T> {
+        impl<T: $crate::VectorValue> std::ops::Mul<T> for $name<T> {
             type Output = Self;
 
             fn mul(self, rhs: T) -> Self::Output {
@@ -309,13 +313,13 @@ macro_rules! impl_vector_type {
             }
         }
 
-        impl<T: VectorValue> std::ops::MulAssign<T> for $name<T> {
+        impl<T: $crate::VectorValue> std::ops::MulAssign<T> for $name<T> {
             fn mul_assign(&mut self, rhs: T) {
                 *self = *self * rhs;
             }
         }
 
-        impl<T: VectorValue> std::ops::Div<T> for $name<T> {
+        impl<T: $crate::VectorValue> std::ops::Div<T> for $name<T> {
             type Output = Self;
 
             fn div(self, rhs: T) -> Self::Output {
@@ -323,13 +327,13 @@ macro_rules! impl_vector_type {
             }
         }
 
-        impl<T: VectorValue> std::ops::DivAssign<T> for $name<T> {
+        impl<T: $crate::VectorValue> std::ops::DivAssign<T> for $name<T> {
             fn div_assign(&mut self, rhs: T) {
                 *self = *self / rhs;
             }
         }
 
-        impl<T: VectorValue> std::ops::Index<usize> for $name<T> {
+        impl<T: $crate::VectorValue> std::ops::Index<usize> for $name<T> {
             type Output = T;
 
             fn index(&self, index: usize) -> &Self::Output {
@@ -340,7 +344,7 @@ macro_rules! impl_vector_type {
             }
         }
 
-        impl<T: VectorValue> std::ops::IndexMut<usize> for $name<T> {
+        impl<T: $crate::VectorValue> std::ops::IndexMut<usize> for $name<T> {
             fn index_mut(&mut self, index: usize) -> &mut Self::Output {
                 match index {
                     $($index => &mut self.$field,)+
@@ -349,7 +353,7 @@ macro_rules! impl_vector_type {
             }
         }
 
-        impl<T: VectorValue + std::fmt::Display> std::fmt::Display for $name<T> {
+        impl<T: $crate::VectorValue + std::fmt::Display> std::fmt::Display for $name<T> {
             fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
                 let values = [$(self.$field.to_string()),+];
                 write!(f, "({})", values.join(", "))
@@ -374,7 +378,7 @@ pub(crate) use impl_scalar_vector_mul;
 
 macro_rules! impl_vector2_methods {
     () => {
-        impl<T: VectorValue> Vector2<T> {
+        impl<T: $crate::VectorValue> Vector2<T> {
             pub const fn up() -> Self {
                 Self::new(T::ZERO, T::ONE)
             }
@@ -416,7 +420,7 @@ pub(crate) use impl_vector2_methods;
 
 macro_rules! impl_vector3_methods {
     () => {
-        impl<T: VectorValue> Vector3<T> {
+        impl<T: $crate::VectorValue> Vector3<T> {
             pub const fn up() -> Self {
                 Self::new(T::ZERO, T::ONE, T::ZERO)
             }
@@ -485,7 +489,10 @@ pub(crate) use impl_vector3_methods;
 
 macro_rules! impl_vector4_methods {
     () => {
-        impl<T: VectorValue> Vector4<T> {
+        impl<T> Vector4<T>
+        where
+            T: $crate::VectorValue,
+        {
             pub const fn set(&mut self, x: T, y: T, z: T, w: T) {
                 self.x = x;
                 self.y = y;
